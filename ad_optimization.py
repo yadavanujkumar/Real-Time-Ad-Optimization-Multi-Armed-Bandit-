@@ -129,26 +129,28 @@ def uniform_allocation(n_arms, n_impressions, true_ctrs, rng):
     arm_selections : np.array
         Count of how many times each arm was selected
     """
+    # Pre-generate all arm selections for efficiency
+    all_arm_choices = rng.choice(n_arms, size=n_impressions)
+    
+    # Pre-generate all random values for click simulation
+    random_values = rng.random(n_impressions)
+    
     # Track metrics
-    cumulative_rewards = np.zeros(n_impressions)
     arm_selections = np.zeros(n_arms)
     total_clicks = 0
+    rewards = np.zeros(n_impressions)
     
     for t in range(n_impressions):
-        # Randomly select an arm with equal probability
-        chosen_arm = rng.integers(0, n_arms)
+        chosen_arm = all_arm_choices[t]
         arm_selections[chosen_arm] += 1
         
         # Simulate the click (reward) based on true CTR
-        click = rng.random() < true_ctrs[chosen_arm]
-        
-        if click:
+        if random_values[t] < true_ctrs[chosen_arm]:
             total_clicks += 1
         
-        # Track cumulative reward
-        cumulative_rewards[t] = total_clicks
+        rewards[t] = total_clicks
     
-    return cumulative_rewards, arm_selections
+    return rewards, arm_selections
 
 
 # =============================================================================
@@ -159,9 +161,10 @@ def run_simulation():
     """
     Run the complete simulation comparing Thompson Sampling and Uniform Allocation.
     """
-    # Set random seeds for reproducibility
+    # Set different random seeds for reproducibility and fair comparison
+    # Each algorithm gets its own independent random stream
     rng_ts = np.random.default_rng(RANDOM_SEED)
-    rng_ab = np.random.default_rng(RANDOM_SEED)
+    rng_ab = np.random.default_rng(RANDOM_SEED + 1)
     
     print("=" * 60)
     print("Ad Optimization Simulation: Thompson Sampling vs A/B Test")
